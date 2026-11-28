@@ -1,1 +1,199 @@
 
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hair Match – หาทรงผมที่เหมาะกับหน้า</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f4;--card:#fff;--ink:#13201d;--mut:#5f6f6b;--acc:#0f766e;--acc2:#fff;--line:#d9e2df;--err:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1716;--card:#18221f;--ink:#eaf2f0;--mut:#93a6a1;--acc:#4fd1c0;--acc2:#06201c;--line:#2a3a36;--err:#ff8a7a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai",system-ui,sans-serif;padding:env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}
+h1{font-size:30px;font-weight:800;line-height:1.2;margin:24px 0 4px;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 10px}
+p.sub{color:var(--mut);margin:0 0 20px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+summary{font-weight:600;cursor:pointer}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grp{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 14px;background:var(--acc);color:var(--acc2);cursor:pointer;text-align:center;display:inline-block}
+button.alt,.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:wait}
+.chk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--mut)}
+.chk input{width:auto}
+video,#prev{width:100%;border-radius:12px;margin-top:12px;background:#000;display:block}
+#status{color:var(--mut);margin:10px 0}
+.err{color:var(--err);white-space:pre-wrap;word-break:break-word;font-size:14px}
+.sum dt{font-weight:600;margin-top:8px}
+.sum dd{margin:0;color:var(--mut)}
+.pick{border:2px solid var(--acc)}
+.badge{display:inline-block;background:var(--acc);color:var(--acc2);font-size:13px;font-weight:600;border-radius:99px;padding:2px 10px;margin-bottom:8px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp img,.ph{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px;text-align:center;padding:8px}
+.note{font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Hair Match</h1>
+<p class="sub">ถ่ายหน้าตรง ให้ AI วิเคราะห์ใบหน้า แนะนำทรงผม แล้วลองทรงให้ดูบนรูปของคุณ</p>
+
+<details id="settings" open>
+<summary>1. ตั้งค่า AI และ API key</summary>
+<div class="grp">
+<h2 style="margin-top:12px">วิเคราะห์ใบหน้า</h2>
+<label for="aProv">ผู้ให้บริการ</label>
+<select id="aProv"><option value="claude">Claude</option><option value="gemini">Gemini</option><option value="openai">ChatGPT</option></select>
+<label for="aModel">โมเดล</label><input id="aModel" autocomplete="off">
+<label for="aKey">API key</label><input id="aKey" type="password" autocomplete="off">
+</div>
+<div class="grp">
+<h2 style="margin-top:12px">สร้างภาพทรงผม</h2>
+<label for="iProv">ผู้ให้บริการ</label>
+<select id="iProv"><option value="openai">ChatGPT</option><option value="gemini">Gemini</option></select>
+<label for="iModel">โมเดล</label><input id="iModel" autocomplete="off">
+<label for="iKey">API key (เว้นว่างได้ ถ้าใช้ผู้ให้บริการเดียวกับด้านบน)</label><input id="iKey" type="password" autocomplete="off">
+</div>
+<label class="chk"><input type="checkbox" id="remember"> จำการตั้งค่าไว้ในเบราว์เซอร์นี้</label>
+<p class="note">API key ถูกส่งตรงไปยังผู้ให้บริการที่คุณเลือกเท่านั้น ไม่ผ่านเซิร์ฟเวอร์อื่น</p>
+</details>
+
+<section>
+<h2>2. ถ่ายหรือเลือกรูป</h2>
+<div class="row">
+<button id="camBtn" class="alt" type="button">เปิดกล้อง</button>
+<label class="btn alt" style="margin:0;color:var(--ink)">ถ่าย/เลือกรูป<input id="file" type="file" accept="image/*" capture="user" hidden></label>
+</div>
+<div id="camBox" hidden><video id="vid" playsinline muted></video>
+<div class="row" style="margin-top:10px"><button id="snap" type="button">ถ่ายรูป</button><button id="camOff" class="alt" type="button">ปิดกล้อง</button></div></div>
+<img id="prev" alt="รูปใบหน้า" hidden>
+<p class="note">แนะนำ: หน้าตรง แสงสว่าง เห็นหน้าผากและเส้นผมชัด</p>
+<button id="go" type="button" style="width:100%;margin-top:8px" disabled>วิเคราะห์และสร้างทรงผม</button>
+<div id="status"></div>
+<div id="error" class="err"></div>
+</section>
+
+<div id="out"></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const AI={claude:'claude-sonnet-5-5',openai:'gpt-4o',gemini:'gemini-2.5-flash'};
+const IMG={openai:'gpt-image-1',gemini:'gemini-2.5-flash-image'};
+const F=['aProv','aModel','aKey','iProv','iModel','iKey'];
+let photo=null,stream=null;
+
+// ---- settings ----
+try{const s=JSON.parse(localStorage.getItem('hm')||'null');if(s){F.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});$('remember').checked=true}}catch(e){}
+function defModel(){if(!$('aModel').value||Object.values(AI).includes($('aModel').value))$('aModel').value=AI[$('aProv').value];
+ if(!$('iModel').value||Object.values(IMG).includes($('iModel').value))$('iModel').value=IMG[$('iProv').value]}
+defModel();
+$('aProv').onchange=()=>{$('aModel').value='';defModel()};
+$('iProv').onchange=()=>{$('iModel').value='';defModel()};
+function save(){try{if($('remember').checked){const s={};F.forEach(k=>s[k]=$(k).value);localStorage.setItem('hm',JSON.stringify(s))}else localStorage.removeItem('hm')}catch(e){}}
+
+// ---- photo ----
+function setPhoto(src,w,h){
+ const m=1024,r=Math.min(1,m/Math.max(w,h)),c=document.createElement('canvas');
+ c.width=Math.round(w*r);c.height=Math.round(h*r);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+ const url=c.toDataURL('image/jpeg',.9);
+ photo={url,b64:url.split(',')[1],mime:'image/jpeg'};
+ $('prev').src=url;$('prev').hidden=false;$('go').disabled=false;
+}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await createImageBitmap(f);setPhoto(b,b.width,b.height);stopCam()};
+$('camBtn').onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+ $('vid').srcObject=stream;await $('vid').play();$('camBox').hidden=false}
+ catch(e){$('error').textContent='เปิดกล้องไม่ได้ (ต้องเปิดผ่าน https หรือ localhost และอนุญาตกล้อง) ใช้ปุ่ม "ถ่าย/เลือกรูป" แทนได้'}};
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('camBox').hidden=true}
+$('camOff').onclick=stopCam;
+$('snap').onclick=()=>{const v=$('vid');setPhoto(v,v.videoWidth,v.videoHeight);stopCam()};
+
+// ---- API helpers ----
+async function post(url,opt){const r=await fetch(url,opt);const t=await r.text();if(!r.ok)throw new Error(r.status+' '+t.slice(0,400));return JSON.parse(t)}
+const PROMPT=`คุณเป็นช่างทำผมมืออาชีพและที่ปรึกษาด้านภาพลักษณ์ วิเคราะห์ใบหน้าในรูป แล้วแนะนำทรงผม 3 ทรง เรียงจากเหมาะที่สุดไปน้อยที่สุด
+ตอบเป็น JSON เท่านั้น ห้ามมี markdown รูปแบบ:
+{"faceShape":"รูปหน้า","features":"ลักษณะเด่นของใบหน้า หน้าผาก โหนกแก้ม ความหนา/เนื้อผม สั้นๆ","recommendations":[{"name":"ชื่อทรงภาษาไทย","nameEn":"hairstyle name in English","styleEn":"short English description of cut, length, styling","why":"เหตุผลที่เหมาะกับใบหน้านี้"}],"bestReason":"สรุปว่าทำไมทรงแรกเหมาะที่สุด"}`;
+
+async function analyze(){
+ const p=$('aProv').value,k=$('aKey').value.trim(),m=$('aModel').value.trim();
+ if(!k)throw new Error('กรุณาใส่ API key สำหรับวิเคราะห์ใบหน้า');
+ let txt;
+ if(p==='claude'){
+  const d=await post('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:m,max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:photo.mime,data:photo.b64}},{type:'text',text:PROMPT}]}]})});
+  txt=d.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+ }else if(p==='openai'){
+  const d=await post('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+k},
+   body:JSON.stringify({model:m,response_format:{type:'json_object'},messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:photo.url}}]}]})});
+  txt=d.choices[0].message.content;
+ }else{
+  const d=await post('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},
+   body:JSON.stringify({contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:photo.mime,data:photo.b64}}]}],generationConfig:{responseMimeType:'application/json'}})});
+  txt=d.candidates[0].content.parts.map(x=>x.text||'').join('');
+ }
+ const a=txt.indexOf('{'),b=txt.lastIndexOf('}');
+ return JSON.parse(txt.slice(a,b+1));
+}
+
+function hairPrompt(r){return `Edit this photo: change ONLY the hairstyle of the person to "${r.nameEn}" (${r.styleEn}). Keep the same face, identity, skin tone, expression, clothing, pose, background and lighting exactly unchanged. Photorealistic, natural-looking hair, same framing.`}
+async function makeImage(r){
+ const p=$('iProv').value,m=$('iModel').value.trim();
+ const k=$('iKey').value.trim()||($('aProv').value===p?$('aKey').value.trim():'');
+ if(!k)throw new Error('กรุณาใส่ API key สำหรับสร้างภาพ');
+ if(p==='openai'){
+  const fd=new FormData();fd.append('model',m);fd.append('prompt',hairPrompt(r));fd.append('n','1');
+  const blob=await (await fetch(photo.url)).blob();fd.append('image',blob,'face.jpg');
+  const d=await post('https://api.openai.com/v1/images/edits',{method:'POST',headers:{authorization:'Bearer '+k},body:fd});
+  const i=d.data[0];return i.b64_json?'data:image/png;base64,'+i.b64_json:i.url;
+ }
+ const d=await post('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':k},
+  body:JSON.stringify({contents:[{parts:[{text:hairPrompt(r)},{inline_data:{mime_type:photo.mime,data:photo.b64}}]}]})});
+ const part=(d.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data);
+ if(!part)throw new Error('โมเดลไม่ได้ส่งภาพกลับมา (ตรวจสอบว่าเลือกโมเดลสร้างภาพ เช่น gemini-2.5-flash-image)');
+ const x=part.inlineData||part.inline_data;return 'data:'+(x.mimeType||x.mime_type||'image/png')+';base64,'+x.data;
+}
+
+// ---- render ----
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function fill(i,r){
+ const box=$('img'+i);box.className='ph';box.textContent='กำลังสร้างภาพ...';$('rt'+i).hidden=true;
+ try{const u=await makeImage(r);box.outerHTML='<img id="img'+i+'" alt="'+esc(r.name)+'" src="'+u+'">'}
+ catch(e){box.textContent='สร้างภาพไม่สำเร็จ: '+e.message.slice(0,160);$('rt'+i).hidden=false}
+}
+function render(a){
+ const rs=a.recommendations.slice(0,3);
+ let h=`<section class="sum"><h2>ผลวิเคราะห์ใบหน้า</h2><dl><dt>รูปหน้า</dt><dd>${esc(a.faceShape)}</dd><dt>ลักษณะเด่น</dt><dd>${esc(a.features)}</dd></dl></section>`;
+ rs.forEach((r,i)=>{h+=`<section class="${i?'':'pick'}">${i?'':'<span class="badge">เหมาะที่สุด</span>'}<h2>${esc(r.name)}</h2>
+ <p style="margin:0 0 12px;color:var(--mut)">${esc(i?r.why:(a.bestReason||r.why))}</p>
+ <div class="cmp"><img src="${photo.url}" alt="รูปต้นฉบับ"><div id="img${i}" class="ph"></div></div>
+ <button id="rt${i}" class="alt" type="button" style="margin-top:10px" hidden>สร้างภาพใหม่</button></section>`});
+ $('out').innerHTML=h;
+ rs.forEach((r,i)=>{$('rt'+i).onclick=()=>fill(i,r)});
+ return Promise.allSettled(rs.map((r,i)=>fill(i,r)));
+}
+
+$('go').onclick=async()=>{
+ $('error').textContent='';$('out').innerHTML='';save();$('go').disabled=true;
+ try{
+  $('status').textContent='กำลังวิเคราะห์ใบหน้า...';
+  const a=await analyze();
+  $('status').textContent='กำลังสร้างภาพทรงผม (อาจใช้เวลาครึ่งนาที)...';
+  $('settings').open=false;
+  await render(a);
+  $('status').textContent='เสร็จแล้ว';
+ }catch(e){$('status').textContent='';$('error').textContent='เกิดข้อผิดพลาด: '+e.message}
+ $('go').disabled=false;
+};
+</script>
+</body>
+  </html>
+  
